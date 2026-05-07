@@ -1,0 +1,48 @@
+# Go specific
+*.go
+*.exe
+*.test
+*.out
+go.sum
+vendor/
+
+
+# Firebase credentials and sensitive files
+configs/firebase_credentials.json
+.env
+*.key
+*.pem
+
+# IPFS/Pinata credentials
+*.ipfs
+*.pinata
+
+# Temporary files and IDE-specific
+*.log
+*.tmp
+*.bak
+*.swp
+*.swo
+.DS_Store
+.idea/
+.vscode/
+__pycache__/
+*.pyc
+
+
+
+# Test files
+test/
+tests/
+*.test
+
+# Docker and deployment
+deployment/docker/*.log
+deployment/docker/*.tmp
+
+# Miscellaneous
+*.gz
+*.zip
+*.tar
+*.rar
+*.7z
