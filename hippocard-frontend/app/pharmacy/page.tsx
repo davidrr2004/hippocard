@@ -1,10 +1,11 @@
 'use client';
 
-import { useState } from 'react';
-import Link from 'next/link';
-import { motion } from 'node_modules/framer-motion';
+import { useState, useEffect } from 'react';
+import { motion } from 'framer-motion';
 import PageTransition from '@/components/PageTransition';
-import { FaPrescription, FaSearch } from 'node_modules/react-icons/fa';
+import { api } from '@/lib/api';
+import { dispensePrescriptionViaBackend } from '@/lib/blockchain';
+import { FaPrescription, FaSearch } from 'react-icons/fa';
 
 interface Prescription {
   id: string;
@@ -18,43 +19,17 @@ interface Prescription {
 }
 
 export default function PharmacyDashboard() {
-  // Add prescription data
-  const [prescriptions, setPrescriptions] = useState<Prescription[]>([
-    {
-      id: '1',
-      date: '2024-02-15',
-      medicines: [
-        { name: 'Amoxicillin', dosage: '500mg', duration: '7 days' },
-        { name: 'Ibuprofen', dosage: '400mg', duration: '5 days' }
-      ],
-      isActive: true
-    },
-    {
-      id: '2',
-      date: '2024-01-20',
-      medicines: [
-        { name: 'Omeprazole', dosage: '20mg', duration: '14 days' }
-      ],
-      isActive: false
-    },
-    {
-      id: '3',
-      date: '2024-02-01',
-      medicines: [
-        { name: 'Cetirizine', dosage: '10mg', duration: '30 days' },
-        { name: 'Montelukast', dosage: '10mg', duration: '30 days' }
-      ],
-      isActive: true
-    },
-    {
-      id: '4',
-      date: '2023-12-15',
-      medicines: [
-        { name: 'Azithromycin', dosage: '250mg', duration: '5 days' }
-      ],
-      isActive: false
-    }
-  ]);
+  const [prescriptions, setPrescriptions] = useState<Prescription[]>([]);
+  const [, setLoading] = useState(true);
+
+  useEffect(() => {
+    api.patients.getPrescriptions('demo-patient')
+      .then((data) => {
+        setPrescriptions(data as Prescription[]);
+        setLoading(false);
+      })
+      .catch(() => setLoading(false));
+  }, []);
 
   // Modify sorting state to only use date
   const [prescriptionSort, setPrescriptionSort] = useState<'date'>('date');
@@ -71,13 +46,13 @@ export default function PharmacyDashboard() {
     })
     .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
 
-  // Add function to handle status toggle
   const handleToggleStatus = (prescriptionId: string) => {
     setPrescriptions(prescriptions.map(prescription => 
       prescription.id === prescriptionId 
         ? { ...prescription, isActive: false }
         : prescription
     ));
+    dispensePrescriptionViaBackend(prescriptionId).catch(() => {});
   };
 
   const pulsingBackground: React.CSSProperties = {

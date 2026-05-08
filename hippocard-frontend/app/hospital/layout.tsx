@@ -1,27 +1,14 @@
-import type { Metadata } from "next";
-import { Inter } from "next/font/google";
 import "./globals.css";
 
-const inter = Inter({
-  subsets: ["latin"],
-  variable: "--font-inter",
-});
-
-export const metadata: Metadata = {
-  title: "Hippocard",
-  description: "",
-  keywords: "",
-  authors: [{ name: "" }],
+export const metadata = {
+  title: "HippoCard - Hospital Dashboard",
+  description: "Hospital dashboard with emergency access to patient records",
 };
 
-export default function RootLayout({
+export default function HospitalLayout({
   children,
-}: Readonly<{
+}: {
   children: React.ReactNode;
-}>) {
-  return (
-    <html lang="en">
-      <body className={`${inter.variable} antialiased`}>{children}</body>
-    </html>
-  );
-} 
+}) {
+  return <>{children}</>;
+}  

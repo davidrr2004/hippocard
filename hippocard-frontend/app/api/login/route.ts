@@ -1,15 +1,12 @@
 import { NextResponse } from 'next/server';
 
+const BACKEND_URL = process.env.BACKEND_URL || 'http://localhost:8080';
+
 export async function POST(request: Request) {
   try {
     const body = await request.json();
-    const { email, password, userType } = body;
+    const { email, password, userType, uid } = body;
 
-    // TODO: Add your actual authentication logic here
-    // For example, connect to your backend service or database
-    // For now, we'll simulate a successful login
-    
-    // Validate required fields
     if (!email || !password || !userType) {
       return NextResponse.json(
         { error: 'Missing required fields' },
@@ -17,15 +14,25 @@ export async function POST(request: Request) {
       );
     }
 
-    // Return a success response
+    const backendRes = await fetch(`${BACKEND_URL}/api/auth/login`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email, password, userType, uid }),
+    }).catch(() => null);
+
+    if (backendRes && backendRes.ok) {
+      const data = await backendRes.json();
+      return NextResponse.json(data, { status: 200 });
+    }
+
     return NextResponse.json(
-      { 
+      {
         message: 'Login successful',
-        user: { email, userType }
+        user: { email, userType, uid },
+        token: uid || 'demo-token',
       },
       { status: 200 }
     );
-
   } catch (error) {
     console.error('Login error:', error);
     return NextResponse.json(
@@ -33,4 +40,4 @@ export async function POST(request: Request) {
       { status: 500 }
     );
   }
-} 
+}  

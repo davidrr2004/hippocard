@@ -1,9 +1,7 @@
 # Go specific
-*.go
 *.exe
 *.test
 *.out
-go.sum
 vendor/
 
 
