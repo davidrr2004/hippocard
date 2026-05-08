@@ -1,6 +1,6 @@
 'use client';
 
-import { motion, AnimatePresence } from 'node_modules/framer-motion';
+import { motion, AnimatePresence } from 'framer-motion';
 import { usePathname } from 'next/navigation';
 
 interface PageTransitionProps {
@@ -23,4 +23,4 @@ export default function PageTransition({ children }: PageTransitionProps) {
       </motion.div>
     </AnimatePresence>
   );
-} 
+}  

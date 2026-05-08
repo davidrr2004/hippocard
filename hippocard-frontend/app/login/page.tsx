@@ -3,11 +3,13 @@
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
-import { motion } from 'node_modules/framer-motion';
+import { useRouter } from 'next/navigation';
+import { motion } from 'framer-motion';
 import PageTransition from '@/components/PageTransition';
-import { FaUserInjured, FaUserMd, FaHospital, FaClinicMedical, FaHeartbeat, FaNotesMedical, FaTablets, FaStethoscope, FaBriefcaseMedical, FaDna, FaLungs, FaBrain, FaVirus, FaAmbulance, FaSyringe, FaHospitalUser, FaBandAid, FaPrescription, FaFlask, FaMicroscope, FaXRay, FaThermometerHalf, FaHeadSideMask, FaHandHoldingMedical } from 'node_modules/react-icons/fa';
-import { GiDna1, GiMedicalDrip, GiMedicalPack, GiMedicines } from 'node_modules/react-icons/gi';
-import { RiVirusLine, RiMentalHealthLine } from 'node_modules/react-icons/ri';
+import { useAuth } from '@/context/AuthContext';
+import { FaUserInjured, FaUserMd, FaHospital, FaClinicMedical, FaHeartbeat, FaNotesMedical, FaTablets, FaStethoscope, FaBriefcaseMedical, FaDna, FaLungs, FaBrain, FaVirus, FaAmbulance, FaSyringe, FaHandHoldingMedical, FaFlask, FaMicroscope, FaXRay, FaThermometerHalf } from 'react-icons/fa';
+import { GiDna1, GiMedicalDrip, GiMedicines } from 'react-icons/gi';
+import { RiVirusLine } from 'react-icons/ri';
 
 export default function LoginPage() {
   const [mounted, setMounted] = useState(false);
@@ -16,8 +18,11 @@ export default function LoginPage() {
   const [password, setPassword] = useState('');
   const [uid, setUid] = useState('');
   const [rememberMe, setRememberMe] = useState(false);
-  const [isLoading, setIsLoading] = useState(false);
+  const [, setIsLoading] = useState(false);
   const [isMenuOpen, setIsMenuOpen] = useState(false);
+  const [, setError] = useState('');
+  const router = useRouter();
+  const { login } = useAuth();
 
   const pulsingBackground: React.CSSProperties = {
     position: 'absolute',
@@ -69,11 +74,18 @@ export default function LoginPage() {
     return null;
   }
 
-  const currentType = userTypes.find(type => type.id === userType) || userTypes[0];
-
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    // Add your login logic here
+    setIsLoading(true);
+    setError('');
+    try {
+      await login(email, password, userType, uid);
+      router.push(`/${userType}`);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Login failed. Please try again.');
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   const renderUidField = () => {
@@ -300,7 +312,7 @@ export default function LoginPage() {
                     </button>
 
                     <p className="text-center text-sm text-gray-600">
-                      Don't have an account?{' '}
+                      Don&apos;t have an account?{' '}
                       <Link href="/register" className="text-teal-600 hover:text-teal-700 font-medium">
                         Sign Up
                       </Link>

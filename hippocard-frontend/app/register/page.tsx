@@ -2,13 +2,13 @@
 
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
-import Image from 'next/image';
-import { motion } from 'node_modules/framer-motion';
+import { useRouter } from 'next/navigation';
+import { motion } from 'framer-motion';
 import PageTransition from '@/components/PageTransition';
+import { useAuth } from '@/context/AuthContext';
 import { FaUserInjured, FaUserMd, FaHospital, FaClinicMedical, FaHeartbeat, 
          FaNotesMedical, FaTablets, FaStethoscope, FaBriefcaseMedical, FaDna, 
-         FaLungs, FaBrain } from 'node_modules/react-icons/fa';
-import { GiMedicalDrip, GiMedicalPack } from 'node_modules/react-icons/gi';
+         FaLungs, FaBrain } from 'react-icons/fa';
 
 export default function RegisterPage() {
   const [mounted, setMounted] = useState(false);
@@ -22,9 +22,11 @@ export default function RegisterPage() {
     city: '',
     pincode: ''
   });
-  const [uid, setUid] = useState('');
   const [agreeToTerms, setAgreeToTerms] = useState(false);
-  const [isMenuOpen, setIsMenuOpen] = useState(false);
+  const [, setIsLoading] = useState(false);
+  const [, setError] = useState('');
+  const router = useRouter();
+  const { register } = useAuth();
 
   // Add password validation
   const [passwordError, setPasswordError] = useState('');
@@ -73,10 +75,28 @@ export default function RegisterPage() {
 
   if (!mounted) return null;
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!validatePasswords()) return;
-    // Add registration logic here
+    setIsLoading(true);
+    setError('');
+    try {
+      await register({
+        email,
+        password,
+        confirmPassword,
+        userType,
+        aadhar,
+        state: location.state,
+        city: location.city,
+        pincode: location.pincode,
+      });
+      router.push(`/${userType}`);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Registration failed. Please try again.');
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   return (

@@ -1,20 +1,13 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import Link from 'next/link';
-import { motion, AnimatePresence } from 'node_modules/framer-motion';
+import { motion } from 'framer-motion';
 import PageTransition from '@/components/PageTransition';
-import { FaUserInjured, FaHistory, FaPrescription, FaSearch, FaFilter, FaPlus, 
-         FaCalendarAlt, FaClock, FaHospital } from 'node_modules/react-icons/fa';
-
-interface Patient {
-  uid: string;
-  name: string;
-  age: number;
-  gender: string;
-  bloodGroup: string;
-  lastVisit: string;
-}
+import { useAuth } from '@/context/AuthContext';
+import { api } from '@/lib/api';
+import { mintPrescriptionViaBackend } from '@/lib/blockchain';
+import { FaHistory, FaPrescription, FaSearch, FaPlus } from 'react-icons/fa';
 
 interface MedicalHistory {
   id: string;
@@ -56,38 +49,13 @@ interface NewPrescriptionFormData {
 }
 
 export default function DoctorDashboard() {
+  const { user } = useAuth();
   const [activeTab, setActiveTab] = useState<'history' | 'prescriptions'>('history');
   const [showNewHistoryForm, setShowNewHistoryForm] = useState(false);
   const [showNewPrescriptionForm, setShowNewPrescriptionForm] = useState(false);
-  const [medicalHistories, setMedicalHistories] = useState<MedicalHistory[]>([
-    {
-      id: '1',
-      date: '2024-02-15',
-      diagnosis: 'Acute Bronchitis',
-      symptoms: ['Cough', 'Fever', 'Chest Pain'],
-      notes: 'Prescribed antibiotics and rest for 5 days',
-      doctor: 'Dr. Smith',
-      severity: 'medium'
-    },
-    {
-      id: '2',
-      date: '2024-01-20',
-      diagnosis: 'Migraine',
-      symptoms: ['Headache', 'Nausea', 'Light Sensitivity'],
-      notes: 'Recurring condition, recommended lifestyle changes',
-      doctor: 'Dr. Johnson',
-      severity: 'low'
-    },
-    {
-      id: '3',
-      date: '2023-12-05',
-      diagnosis: 'Pneumonia',
-      symptoms: ['High Fever', 'Difficulty Breathing', 'Fatigue'],
-      notes: 'Hospitalization required for 3 days',
-      doctor: 'Dr. Smith',
-      severity: 'high'
-    }
-  ]);
+  const [patientUid] = useState('demo-patient');
+  const [medicalHistories, setMedicalHistories] = useState<MedicalHistory[]>([]);
+  const [, setLoading] = useState(true);
 
   const [searchTerm, setSearchTerm] = useState('');
   const [sortBy, setSortBy] = useState<'date' | 'severity'>('date');
@@ -116,61 +84,39 @@ export default function DoctorDashboard() {
     severity: 'medium'
   });
 
-  // Update the handleAddHistory function
-  const handleAddHistory = (e: React.FormEvent) => {
+  useEffect(() => {
+    Promise.all([
+      api.patients.getHistory(patientUid).catch(() => []),
+      api.patients.getPrescriptions(patientUid).catch(() => []),
+    ]).then(([history, rxData]) => {
+      setMedicalHistories(history as MedicalHistory[]);
+      setPrescriptions(rxData as Prescription[]);
+      setLoading(false);
+    });
+  }, [patientUid]);
+
+  const handleAddHistory = async (e: React.FormEvent) => {
     e.preventDefault();
-    const newHistory: Omit<MedicalHistory, 'id'> = {
+    const historyData = {
       date: new Date().toISOString().split('T')[0],
       diagnosis: newHistoryForm.diagnosis,
       symptoms: newHistoryForm.symptoms.split(',').map(s => s.trim()),
       notes: newHistoryForm.notes,
-      doctor: 'Dr. Smith', // You can make this dynamic based on logged-in doctor
-      severity: newHistoryForm.severity
+      doctor: user?.name || 'Doctor',
+      severity: newHistoryForm.severity,
     };
-
-    const id = (medicalHistories.length + 1).toString();
-    setMedicalHistories([{ ...newHistory, id }, ...medicalHistories]);
+    try {
+      const created = await api.patients.addHistory(patientUid, historyData);
+      setMedicalHistories([created as MedicalHistory, ...medicalHistories]);
+    } catch {
+      const id = (medicalHistories.length + 1).toString();
+      setMedicalHistories([{ ...historyData, id }, ...medicalHistories]);
+    }
     setNewHistoryForm({ diagnosis: '', symptoms: '', notes: '', severity: 'medium' });
     setShowNewHistoryForm(false);
   };
 
-  // Add prescription data
-  const [prescriptions, setPrescriptions] = useState<Prescription[]>([
-    {
-      id: '1',
-      date: '2024-02-15',
-      medicines: [
-        { name: 'Amoxicillin', dosage: '500mg', duration: '7 days' },
-        { name: 'Ibuprofen', dosage: '400mg', duration: '5 days' }
-      ],
-      isActive: true
-    },
-    {
-      id: '2',
-      date: '2024-01-20',
-      medicines: [
-        { name: 'Omeprazole', dosage: '20mg', duration: '14 days' }
-      ],
-      isActive: false
-    },
-    {
-      id: '3',
-      date: '2024-02-01',
-      medicines: [
-        { name: 'Cetirizine', dosage: '10mg', duration: '30 days' },
-        { name: 'Montelukast', dosage: '10mg', duration: '30 days' }
-      ],
-      isActive: true
-    },
-    {
-      id: '4',
-      date: '2023-12-15',
-      medicines: [
-        { name: 'Azithromycin', dosage: '250mg', duration: '5 days' }
-      ],
-      isActive: false
-    }
-  ]);
+  const [prescriptions, setPrescriptions] = useState<Prescription[]>([]);
 
   // Add prescription sorting and filtering states
   const [prescriptionSort, setPrescriptionSort] = useState<'date' | 'status'>('date');
@@ -216,38 +162,30 @@ export default function DoctorDashboard() {
     });
   };
 
-  // Add this function to handle form submission
-  const handleAddPrescription = (e: React.FormEvent) => {
+  const handleAddPrescription = async (e: React.FormEvent) => {
     e.preventDefault();
-    const newPrescription: Omit<Prescription, 'id' | 'date'> = {
+    const prescriptionData = {
       medicines: newPrescriptionForm.medicines,
-      isActive: newPrescriptionForm.isActive
+      isActive: newPrescriptionForm.isActive,
+      date: new Date().toISOString().split('T')[0],
     };
-
-    const id = (prescriptions.length + 1).toString();
-    setPrescriptions([{
-      ...newPrescription,
-      id,
-      date: new Date().toISOString().split('T')[0]
-    }, ...prescriptions]);
-    
+    try {
+      const created = await api.patients.addPrescription(patientUid, prescriptionData);
+      setPrescriptions([created as Prescription, ...prescriptions]);
+      if (newPrescriptionForm.medicines.length > 0) {
+        const med = newPrescriptionForm.medicines[0];
+        mintPrescriptionViaBackend('0x0000000000000000000000000000000000000000', med.name, med.dosage)
+          .catch(() => {});
+      }
+    } catch {
+      const id = (prescriptions.length + 1).toString();
+      setPrescriptions([{ ...prescriptionData, id }, ...prescriptions]);
+    }
     setNewPrescriptionForm({
       medicines: [{ name: '', dosage: '', duration: '' }],
-      isActive: true
+      isActive: true,
     });
     setShowNewPrescriptionForm(false);
-  };
-
-  const pulsingBackground: React.CSSProperties = {
-    position: 'absolute',
-    inset: 0,
-    background: `radial-gradient(circle at 50% 50%, 
-      rgba(45, 212, 191, 0.1) 0%, 
-      rgba(45, 212, 191, 0.05) 25%, 
-      rgba(45, 212, 191, 0.025) 50%, 
-      rgba(45, 212, 191, 0.01) 75%, 
-      transparent 100%)`,
-    animation: 'pulse 4s ease-in-out infinite'
   };
 
   return (

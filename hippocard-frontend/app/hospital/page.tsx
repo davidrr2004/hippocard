@@ -1,20 +1,11 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import Link from 'next/link';
-import { motion, AnimatePresence } from 'node_modules/framer-motion';
+import { motion } from 'framer-motion';
 import PageTransition from '@/components/PageTransition';
-import { FaUserInjured, FaHistory, FaPrescription, FaSearch, FaFilter, FaPlus, 
-         FaCalendarAlt, FaClock, FaHospital } from 'node_modules/react-icons/fa';
-
-interface Patient {
-  uid: string;
-  name: string;
-  age: number;
-  gender: string;
-  bloodGroup: string;
-  lastVisit: string;
-}
+import { api } from '@/lib/api';
+import { FaHistory, FaPrescription } from 'react-icons/fa';
 
 interface MedicalHistory {
   id: string;
@@ -37,55 +28,11 @@ interface Prescription {
   isActive: boolean;
 }
 
-// Add new interface for form data
-interface NewHistoryFormData {
-  diagnosis: string;
-  symptoms: string;
-  notes: string;
-  severity: 'low' | 'medium' | 'high';
-}
-
-// Add new interface for prescription form
-interface NewPrescriptionFormData {
-  medicines: {
-    name: string;
-    dosage: string;
-    duration: string;
-  }[];
-  isActive: boolean;
-}
-
-export default function PatientDashboard() {
+export default function HospitalDashboard() {
   const [activeTab, setActiveTab] = useState<'history' | 'prescriptions'>('history');
-  const [medicalHistories, setMedicalHistories] = useState<MedicalHistory[]>([
-    {
-      id: '1',
-      date: '2024-02-15',
-      diagnosis: 'Acute Bronchitis',
-      symptoms: ['Cough', 'Fever', 'Chest Pain'],
-      notes: 'Prescribed antibiotics and rest for 5 days',
-      doctor: 'Dr. Smith',
-      severity: 'medium'
-    },
-    {
-      id: '2',
-      date: '2024-01-20',
-      diagnosis: 'Migraine',
-      symptoms: ['Headache', 'Nausea', 'Light Sensitivity'],
-      notes: 'Recurring condition, recommended lifestyle changes',
-      doctor: 'Dr. Johnson',
-      severity: 'low'
-    },
-    {
-      id: '3',
-      date: '2023-12-05',
-      diagnosis: 'Pneumonia',
-      symptoms: ['High Fever', 'Difficulty Breathing', 'Fatigue'],
-      notes: 'Hospitalization required for 3 days',
-      doctor: 'Dr. Smith',
-      severity: 'high'
-    }
-  ]);
+  const [patientUid] = useState('demo-patient');
+  const [medicalHistories, setMedicalHistories] = useState<MedicalHistory[]>([]);
+  const [, setLoading] = useState(true);
 
   const [searchTerm, setSearchTerm] = useState('');
   const [sortBy, setSortBy] = useState<'date' | 'severity'>('date');
@@ -106,43 +53,18 @@ export default function PatientDashboard() {
       return severityOrder[b.severity] - severityOrder[a.severity];
     });
 
-  // Add prescription data
-  const [prescriptions, setPrescriptions] = useState<Prescription[]>([
-    {
-      id: '1',
-      date: '2024-02-15',
-      medicines: [
-        { name: 'Amoxicillin', dosage: '500mg', duration: '7 days' },
-        { name: 'Ibuprofen', dosage: '400mg', duration: '5 days' }
-      ],
-      isActive: true
-    },
-    {
-      id: '2',
-      date: '2024-01-20',
-      medicines: [
-        { name: 'Omeprazole', dosage: '20mg', duration: '14 days' }
-      ],
-      isActive: false
-    },
-    {
-      id: '3',
-      date: '2024-02-01',
-      medicines: [
-        { name: 'Cetirizine', dosage: '10mg', duration: '30 days' },
-        { name: 'Montelukast', dosage: '10mg', duration: '30 days' }
-      ],
-      isActive: true
-    },
-    {
-      id: '4',
-      date: '2023-12-15',
-      medicines: [
-        { name: 'Azithromycin', dosage: '250mg', duration: '5 days' }
-      ],
-      isActive: false
-    }
-  ]);
+  const [prescriptions, setPrescriptions] = useState<Prescription[]>([]);
+
+  useEffect(() => {
+    Promise.all([
+      api.patients.getHistory(patientUid).catch(() => []),
+      api.patients.getPrescriptions(patientUid).catch(() => []),
+    ]).then(([history, rxData]) => {
+      setMedicalHistories(history as MedicalHistory[]);
+      setPrescriptions(rxData as Prescription[]);
+      setLoading(false);
+    });
+  }, [patientUid]);
 
   // Add prescription sorting and filtering states
   const [prescriptionSort, setPrescriptionSort] = useState<'date' | 'status'>('date');

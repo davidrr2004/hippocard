@@ -2,18 +2,16 @@
 
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
-import { motion, AnimatePresence } from 'node_modules/framer-motion';
+import { motion, AnimatePresence } from 'framer-motion';
 import PageTransition from '@/components/PageTransition';
 import { FaUserInjured, FaUserMd, FaHospitalAlt, FaPills, FaHeartbeat, FaNotesMedical, 
          FaTablets, FaStethoscope, FaBriefcaseMedical, FaDna, FaLungs, FaBrain, 
-         FaVirus, FaAmbulance, FaSyringe, FaHospitalUser, FaBandAid, FaPrescription, 
-         FaFlask, FaMicroscope, FaXRay, FaThermometerHalf, FaHospitalSymbol,
-         FaUserNurse, FaHandHoldingMedical, FaFileMedical, FaHeadSideMask,
-         FaBookMedical, FaVial, FaCapsules, FaTooth,
-         FaShieldAlt, FaRegLightbulb, FaNetworkWired } from 'node_modules/react-icons/fa';
-import { GiDna1, GiMedicalDrip, GiMedicalPack, GiMedicines, GiHeartOrgan,
-         GiLungs, GiBrain, GiStomach, GiKidneys, GiSpain } from 'node_modules/react-icons/gi';
-import { RiVirusLine, RiMentalHealthLine, RiHospitalLine, RiHealthBookLine } from 'node_modules/react-icons/ri';
+         FaVirus, FaAmbulance, FaHospitalSymbol,
+         FaUserNurse, FaHandHoldingMedical, FaFileMedical,
+         FaBookMedical, FaVial,
+         FaShieldAlt, FaRegLightbulb, FaNetworkWired } from 'react-icons/fa';
+import { GiHeartOrgan,
+         GiLungs, GiBrain, GiStomach, GiKidneys, GiSpain } from 'react-icons/gi';
 import { useRouter } from 'next/navigation';
 
 const features = [
