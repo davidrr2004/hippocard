@@ -58,7 +58,8 @@ export default function PatientDashboard() {
   const [prescriptions, setPrescriptions] = useState<Prescription[]>([]);
 
   useEffect(() => {
-    const uid = user?.uid || 'demo-patient';
+    if (!user?.uid) return;
+    const uid = user.uid;
     Promise.all([
       api.patients.getHistory(uid).catch(() => []),
       api.patients.getPrescriptions(uid).catch(() => []),
@@ -67,7 +68,7 @@ export default function PatientDashboard() {
       setPrescriptions(rxData as Prescription[]);
       setLoading(false);
     });
-  }, [user]);
+  }, [user?.uid]);
 
   // Add prescription sorting and filtering states
   const [prescriptionSort, setPrescriptionSort] = useState<'date' | 'status'>('date');

@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { motion } from 'framer-motion';
 import PageTransition from '@/components/PageTransition';
 import { api } from '@/lib/api';
-import { FaHistory, FaPrescription } from 'react-icons/fa';
+import { FaHistory, FaPrescription, FaSearch } from 'react-icons/fa';
 
 interface MedicalHistory {
   id: string;
@@ -30,7 +30,8 @@ interface Prescription {
 
 export default function HospitalDashboard() {
   const [activeTab, setActiveTab] = useState<'history' | 'prescriptions'>('history');
-  const [patientUid] = useState('demo-patient');
+  const [patientUid, setPatientUid] = useState('');
+  const [searchUid, setSearchUid] = useState('');
   const [medicalHistories, setMedicalHistories] = useState<MedicalHistory[]>([]);
   const [, setLoading] = useState(true);
 
@@ -56,6 +57,7 @@ export default function HospitalDashboard() {
   const [prescriptions, setPrescriptions] = useState<Prescription[]>([]);
 
   useEffect(() => {
+    if (!patientUid) return;
     Promise.all([
       api.patients.getHistory(patientUid).catch(() => []),
       api.patients.getPrescriptions(patientUid).catch(() => []),
@@ -65,6 +67,13 @@ export default function HospitalDashboard() {
       setLoading(false);
     });
   }, [patientUid]);
+
+  const handleSearch = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (searchUid.trim()) {
+      setPatientUid(searchUid.trim());
+    }
+  };
 
   // Add prescription sorting and filtering states
   const [prescriptionSort, setPrescriptionSort] = useState<'date' | 'status'>('date');
@@ -153,6 +162,34 @@ export default function HospitalDashboard() {
 
         {/* Main Content */}
         <main className="ml-64 flex-1 p-8 relative z-10">
+          {/* Search Bar */}
+          <motion.div
+            initial={{ y: -20, opacity: 0 }}
+            animate={{ y: 0, opacity: 1 }}
+            className="bg-white/80 backdrop-blur-sm rounded-2xl shadow-sm p-6 mb-8 flex justify-between items-center gap-4"
+          >
+            <form onSubmit={handleSearch} className="flex-1 flex gap-4">
+              <div className="flex-1 relative">
+                <FaSearch className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400" />
+                <input
+                  type="text"
+                  placeholder="Enter Patient UID to fetch records..."
+                  value={searchUid}
+                  onChange={(e) => setSearchUid(e.target.value)}
+                  className="w-full pl-12 pr-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-teal-600 focus:border-transparent text-gray-900"
+                />
+              </div>
+              <button
+                type="submit"
+                className="px-8 py-3 bg-teal-600 text-white rounded-xl hover:bg-teal-700 transition-colors font-medium shadow-md shadow-teal-500/20"
+              >
+                Fetch Records
+              </button>
+            </form>
+          </motion.div>
+
+          {patientUid && (
+            <>
           {/* Patient Info Card */}
           <motion.div
             initial={{ y: 20, opacity: 0 }}
@@ -341,6 +378,8 @@ export default function HospitalDashboard() {
                 ))}
               </div>
             </motion.div>
+          )}
+            </>
           )}
         </main>
       </div>
