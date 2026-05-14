@@ -53,7 +53,8 @@ export default function DoctorDashboard() {
   const [activeTab, setActiveTab] = useState<'history' | 'prescriptions'>('history');
   const [showNewHistoryForm, setShowNewHistoryForm] = useState(false);
   const [showNewPrescriptionForm, setShowNewPrescriptionForm] = useState(false);
-  const [patientUid] = useState('demo-patient');
+  const [patientUid, setPatientUid] = useState('');
+  const [searchUid, setSearchUid] = useState('');
   const [medicalHistories, setMedicalHistories] = useState<MedicalHistory[]>([]);
   const [, setLoading] = useState(true);
 
@@ -85,6 +86,7 @@ export default function DoctorDashboard() {
   });
 
   useEffect(() => {
+    if (!patientUid) return;
     Promise.all([
       api.patients.getHistory(patientUid).catch(() => []),
       api.patients.getPrescriptions(patientUid).catch(() => []),
@@ -94,6 +96,13 @@ export default function DoctorDashboard() {
       setLoading(false);
     });
   }, [patientUid]);
+
+  const handleSearch = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (searchUid.trim()) {
+      setPatientUid(searchUid.trim());
+    }
+  };
 
   const handleAddHistory = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -239,12 +248,40 @@ export default function DoctorDashboard() {
 
         {/* Main Content */}
         <main className="ml-64 flex-1 p-12 relative z-10">
-          {/* Enhanced Form Controls */}
-          <div className="flex justify-between items-center mb-8">
-            <h2 className="text-2xl font-light text-gray-900">
-              {activeTab === 'history' ? 'Medical History' : 'Prescriptions'}
-            </h2>
-            <button
+          {/* Search Bar */}
+          <motion.div
+            initial={{ y: -20, opacity: 0 }}
+            animate={{ y: 0, opacity: 1 }}
+            className="bg-white/80 backdrop-blur-sm rounded-2xl shadow-sm p-6 mb-8 flex justify-between items-center gap-4"
+          >
+            <form onSubmit={handleSearch} className="flex-1 flex gap-4">
+              <div className="flex-1 relative">
+                <FaSearch className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400" />
+                <input
+                  type="text"
+                  placeholder="Enter Patient UID to fetch records..."
+                  value={searchUid}
+                  onChange={(e) => setSearchUid(e.target.value)}
+                  className="w-full pl-12 pr-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-teal-600 focus:border-transparent text-gray-900"
+                />
+              </div>
+              <button
+                type="submit"
+                className="px-8 py-3 bg-teal-600 text-white rounded-xl hover:bg-teal-700 transition-colors font-medium shadow-md shadow-teal-500/20"
+              >
+                Fetch Records
+              </button>
+            </form>
+          </motion.div>
+
+          {patientUid && (
+            <>
+              {/* Enhanced Form Controls */}
+              <div className="flex justify-between items-center mb-8">
+                <h2 className="text-2xl font-light text-gray-900">
+                  {activeTab === 'history' ? 'Medical History' : 'Prescriptions'}
+                </h2>
+                <button
               onClick={() => activeTab === 'history' ? setShowNewHistoryForm(true) : setShowNewPrescriptionForm(true)}
               className="flex items-center gap-2 px-6 py-3 bg-teal-600 text-white rounded-xl hover:bg-teal-700 transition-all duration-300"
             >
@@ -633,6 +670,8 @@ export default function DoctorDashboard() {
                 </form>
               </motion.div>
             </div>
+          )}
+            </>
           )}
         </main>
       </div>
